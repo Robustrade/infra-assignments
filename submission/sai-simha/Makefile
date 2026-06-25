@@ -1,23 +1,24 @@
 CLUSTER_NAME ?= config-service
 IMAGE_NAME   ?= config-service
-IMAGE_TAG    ?= latest
+IMAGE_TAG    ?= dev
 NAMESPACE    ?= config-service
+TF_DIR       ?= infra/terraform
+KUBE_CONTEXT ?= kind-$(CLUSTER_NAME)
+KUBECTL      ?= kubectl --context $(KUBE_CONTEXT)
 
-.PHONY: all cluster infra build load deploy wait test smoke clean go-test go-lint tf-validate
+.PHONY: all cluster build load deploy wait smoke clean go-test go-lint tf-validate tf-fmt
 
-all: cluster infra build load deploy-workloads wait smoke
+all: cluster build load deploy wait smoke
 
-## --- Local Cluster ---
+## --- Kind Cluster ---
 
 cluster:
-	@echo "==> Creating kind cluster..."
-	kind create cluster --name $(CLUSTER_NAME) --wait 60s
-
-## --- Infrastructure (Terraform) ---
-
-infra:
-	@echo "==> Provisioning infrastructure..."
-	cd infra/terraform && terraform init -input=false && terraform apply -auto-approve
+	@if kind get clusters 2>/dev/null | grep -q "^$(CLUSTER_NAME)$$"; then \
+		echo "==> Kind cluster '$(CLUSTER_NAME)' already exists, skipping creation"; \
+	else \
+		echo "==> Creating Kind cluster..."; \
+		kind create cluster --name $(CLUSTER_NAME) --wait 5m; \
+	fi
 
 ## --- Build & Load ---
 
@@ -26,30 +27,27 @@ build:
 	docker build -t $(IMAGE_NAME):$(IMAGE_TAG) .
 
 load: build
-	@echo "==> Loading image into kind..."
-	kind load docker-image $(IMAGE_NAME):$(IMAGE_TAG) --name $(CLUSTER_NAME)
+	@echo "==> Loading image into Kind..."
+	docker save $(IMAGE_NAME):$(IMAGE_TAG) | docker exec -i $(CLUSTER_NAME)-control-plane ctr --namespace k8s.io images import --all-platforms -
 
-## --- Deploy ---
+## --- Deploy (full Terraform: namespace, PostgreSQL Helm, app Helm) ---
 
-deploy: infra load deploy-workloads wait
-
-deploy-workloads:
-	@echo "==> Deploying workloads..."
-	kubectl apply -f k8s/postgres.yaml
-	kubectl -n $(NAMESPACE) rollout status statefulset/postgres --timeout=120s
-	kubectl apply -f k8s/deployment.yaml
-	kubectl apply -f k8s/service.yaml
-
-deploy-manifests:
-	@echo "==> Deploying all manifests (without Terraform)..."
-	kubectl apply -f k8s/
+deploy:
+	@echo "==> Deploying all infrastructure and workloads via Terraform..."
+	@if [ -z "$(DB_PASSWORD)" ]; then \
+		read -sp "Enter DB password: " db_pw; echo; \
+	else \
+		db_pw="$(DB_PASSWORD)"; \
+	fi; \
+	cd $(TF_DIR) && terraform init -input=false && \
+	terraform apply -auto-approve -var="db_password=$$db_pw"
 
 ## --- Wait & Verify ---
 
 wait:
 	@echo "==> Waiting for rollouts..."
-	kubectl -n $(NAMESPACE) rollout status statefulset/postgres --timeout=120s
-	kubectl -n $(NAMESPACE) rollout status deployment/config-service --timeout=120s
+	$(KUBECTL) -n $(NAMESPACE) rollout status statefulset/postgres-postgresql --timeout=120s
+	$(KUBECTL) -n $(NAMESPACE) rollout status deployment/config-service --timeout=120s
 
 smoke:
 	@echo "==> Running smoke tests..."
@@ -65,12 +63,16 @@ go-lint:
 	go vet ./...
 
 tf-validate:
-	cd infra/terraform && terraform fmt -check -recursive
-	cd infra/terraform && terraform init -backend=false -input=false
-	cd infra/terraform && terraform validate
+	cd $(TF_DIR) && terraform fmt -check -recursive
+	cd $(TF_DIR) && terraform init -backend=false -input=false
+	cd $(TF_DIR) && terraform validate
+
+tf-fmt:
+	cd $(TF_DIR) && terraform fmt -recursive
 
 ## --- Cleanup ---
 
 clean:
 	@echo "==> Tearing down..."
+	cd $(TF_DIR) && terraform destroy -auto-approve -var="db_password=cleanup" 2>/dev/null || true
 	kind delete cluster --name $(CLUSTER_NAME) 2>/dev/null || true

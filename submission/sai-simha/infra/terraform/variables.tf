@@ -1,3 +1,9 @@
+variable "cluster_name" {
+  description = "Name of the Kind cluster"
+  type        = string
+  default     = "config-service"
+}
+
 variable "namespace" {
   description = "Kubernetes namespace for the config service"
   type        = string
@@ -11,10 +17,9 @@ variable "db_user" {
 }
 
 variable "db_password" {
-  description = "PostgreSQL password (override via TF_VAR_db_password)"
+  description = "PostgreSQL password (supply via -var or TF_VAR_db_password)"
   type        = string
   sensitive   = true
-  default     = "configpass"
 }
 
 variable "db_name" {
@@ -33,4 +38,16 @@ variable "log_level" {
   description = "Application log level"
   type        = string
   default     = "INFO"
+}
+
+variable "image_name" {
+  description = "Docker image name for the config service"
+  type        = string
+  default     = "config-service"
+}
+
+variable "image_tag" {
+  description = "Docker image tag for the config service"
+  type        = string
+  default     = "dev"
 }

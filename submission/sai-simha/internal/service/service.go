@@ -44,10 +44,12 @@ func (s *Service) HealthCheck(ctx context.Context) error {
 }
 
 var validLogLevels = map[string]bool{
+	"TRACE": true,
 	"DEBUG": true,
 	"INFO":  true,
 	"WARN":  true,
 	"ERROR": true,
+	"FATAL": true,
 }
 
 func validate(cfg *domain.Config) error {
@@ -65,7 +67,7 @@ func validate(cfg *domain.Config) error {
 	}
 	cfg.LogLevel = strings.ToUpper(strings.TrimSpace(cfg.LogLevel))
 	if !validLogLevels[cfg.LogLevel] {
-		return &ValidationError{Message: "log_level must be one of: DEBUG, INFO, WARN, ERROR"}
+		return &ValidationError{Message: "log_level must be one of: TRACE, DEBUG, INFO, WARN, ERROR, FATAL"}
 	}
 	return nil
 }

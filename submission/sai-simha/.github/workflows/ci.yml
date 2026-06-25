@@ -1,0 +1,120 @@
+name: config-service-ci
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "submission/sai-simha/**"
+  pull_request:
+    paths:
+      - "submission/sai-simha/**"
+
+defaults:
+  run:
+    working-directory: submission/sai-simha
+
+jobs:
+  lint:
+    name: Go Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Check gofmt
+        run: test -z "$(gofmt -l .)" || (echo "gofmt needed:" && gofmt -l . && exit 1)
+
+      - name: Go vet
+        run: go vet ./...
+
+  test:
+    name: Go Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Run tests
+        run: go test ./... -count=1 -race
+
+  terraform-validate:
+    name: Terraform Validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.8.5"
+
+      - name: Terraform fmt
+        run: terraform fmt -check -recursive
+        working-directory: submission/sai-simha/infra/terraform
+
+      - name: Terraform init
+        run: terraform init -backend=false -input=false
+        working-directory: submission/sai-simha/infra/terraform
+
+      - name: Terraform validate
+        run: terraform validate
+        working-directory: submission/sai-simha/infra/terraform
+
+  helm-lint:
+    name: Helm Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.15.0
+
+      - name: Lint Helm chart
+        run: helm lint charts/config-service
+
+  build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t config-service:ci .
+
+  integration:
+    name: Integration Test (make all)
+    needs: [lint, test, terraform-validate, helm-lint, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.8.5"
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.15.0
+
+      - name: Install Kind
+        run: |
+          curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.23.0/kind-linux-amd64
+          chmod +x ./kind
+          sudo mv ./kind /usr/local/bin/kind
+
+      - name: Run make all
+        run: make all
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}

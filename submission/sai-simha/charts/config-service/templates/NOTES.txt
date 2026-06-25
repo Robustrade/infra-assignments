@@ -1,0 +1,7 @@
+Config Service has been deployed.
+
+To access the service locally:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "config-service.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}
+
+Then test:
+  curl http://localhost:{{ .Values.service.port }}/ping
