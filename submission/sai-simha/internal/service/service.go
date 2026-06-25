@@ -9,6 +9,14 @@ import (
 	"config-service/internal/repository"
 )
 
+type ValidationError struct {
+	Message string
+}
+
+func (e *ValidationError) Error() string {
+	return e.Message
+}
+
 type Service struct {
 	repo repository.Repository
 }
@@ -44,20 +52,20 @@ var validLogLevels = map[string]bool{
 
 func validate(cfg *domain.Config) error {
 	if strings.TrimSpace(cfg.ID) == "" {
-		return fmt.Errorf("id is required")
+		return &ValidationError{Message: "id is required"}
 	}
 	if strings.TrimSpace(cfg.Host) == "" {
-		return fmt.Errorf("host is required")
+		return &ValidationError{Message: "host is required"}
 	}
 	if cfg.Port < 1 || cfg.Port > 65535 {
-		return fmt.Errorf("port must be between 1 and 65535")
+		return &ValidationError{Message: fmt.Sprintf("port must be between 1 and 65535, got %d", cfg.Port)}
 	}
 	if strings.TrimSpace(cfg.AppName) == "" {
-		return fmt.Errorf("app_name is required")
+		return &ValidationError{Message: "app_name is required"}
 	}
 	cfg.LogLevel = strings.ToUpper(strings.TrimSpace(cfg.LogLevel))
 	if !validLogLevels[cfg.LogLevel] {
-		return fmt.Errorf("log_level must be one of: DEBUG, INFO, WARN, ERROR")
+		return &ValidationError{Message: "log_level must be one of: DEBUG, INFO, WARN, ERROR"}
 	}
 	return nil
 }

@@ -38,6 +38,7 @@ resource "kubernetes_secret" "postgres_credentials" {
   data = {
     POSTGRES_USER     = var.db_user
     POSTGRES_PASSWORD = var.db_password
+    POSTGRES_DB       = var.db_name
     DATABASE_URL      = "postgres://${var.db_user}:${var.db_password}@postgres:5432/${var.db_name}?sslmode=disable"
   }
 }

@@ -47,6 +47,12 @@ echo "Response: $RESULT"
 echo "$RESULT" | grep -q '"port":9090' && echo "PASS: config updated" || { echo "FAIL"; exit 1; }
 
 echo ""
+echo "=== GET /configs/cfg_1 (verify update persisted) ==="
+RESULT=$(curl -sf "$BASE/configs/cfg_1")
+echo "Response: $RESULT"
+echo "$RESULT" | grep -q '"port":9090' && echo "$RESULT" | grep -q '"host":"0.0.0.0"' && echo "PASS: update persisted" || { echo "FAIL: update not persisted"; exit 1; }
+
+echo ""
 echo "=== GET /configs/nonexistent (expect 404) ==="
 HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$BASE/configs/nonexistent")
 if [ "$HTTP_CODE" = "404" ]; then

@@ -35,11 +35,20 @@ func main() {
 		os.Exit(1)
 	}
 
-	logger.Info("connecting to database")
-	repo, err := repository.NewPostgres(dsn)
-	if err != nil {
-		logger.Error("database connection failed", "error", err)
-		os.Exit(1)
+	var repo *repository.Postgres
+	maxRetries := 5
+	for i := 1; i <= maxRetries; i++ {
+		logger.Info("connecting to database", "attempt", i)
+		repo, err = repository.NewPostgres(dsn)
+		if err == nil {
+			break
+		}
+		logger.Warn("database connection failed, retrying", "attempt", i, "error", err)
+		if i == maxRetries {
+			logger.Error("database connection failed after all retries", "error", err)
+			os.Exit(1)
+		}
+		time.Sleep(time.Duration(i) * 2 * time.Second)
 	}
 	defer repo.Close()
 

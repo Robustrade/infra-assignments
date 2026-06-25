@@ -64,7 +64,13 @@ func (h *Handler) UpsertConfig(w http.ResponseWriter, r *http.Request) {
 
 	result, err := h.svc.UpsertConfig(r.Context(), &cfg)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		var ve *service.ValidationError
+		if errors.As(err, &ve) {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": ve.Message})
+			return
+		}
+		h.logger.Error("failed to upsert config", "id", cfg.ID, "error", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal server error"})
 		return
 	}
 

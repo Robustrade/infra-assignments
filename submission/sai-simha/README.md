@@ -205,9 +205,10 @@ Workload deployments (StatefulSet, Deployment, Service) are managed via `kubectl
 
 ### What happens when the database is unavailable
 
+- **On startup**: the application retries the database connection up to 5 times with exponential backoff (2s, 4s, 6s, 8s, 10s). This handles the common case where the app starts before PostgreSQL is fully ready.
 - `/ping` returns `503 Service Unavailable`
 - The readiness probe fails, so the pod is removed from the Service — no traffic is routed to an unhealthy instance.
-- Other endpoints return `500` errors with structured error logging.
+- Write endpoints return `500` with a generic error message (internal details are never leaked to the client).
 
 ### Rollout/restart
 

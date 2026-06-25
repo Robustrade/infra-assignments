@@ -26,7 +26,10 @@ spec:
               protocol: TCP
           env:
             - name: POSTGRES_DB
-              value: "configdb"
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: POSTGRES_DB
             - name: POSTGRES_USER
               valueFrom:
                 secretKeyRef:

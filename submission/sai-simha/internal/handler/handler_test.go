@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -17,7 +18,8 @@ import (
 )
 
 type mockRepo struct {
-	configs map[string]*domain.Config
+	configs   map[string]*domain.Config
+	upsertErr error
 }
 
 func newMockRepo() *mockRepo {
@@ -33,6 +35,9 @@ func (m *mockRepo) Get(_ context.Context, id string) (*domain.Config, error) {
 }
 
 func (m *mockRepo) Upsert(_ context.Context, cfg *domain.Config) (*domain.Config, error) {
+	if m.upsertErr != nil {
+		return nil, m.upsertErr
+	}
 	m.configs[cfg.ID] = cfg
 	return cfg, nil
 }
@@ -145,5 +150,39 @@ func TestUpsertConfig_MissingFields(t *testing.T) {
 
 	if rec.Code != http.StatusBadRequest {
 		t.Errorf("expected status 400, got %d", rec.Code)
+	}
+}
+
+func TestUpsertConfig_DatabaseError(t *testing.T) {
+	repo := newMockRepo()
+	repo.upsertErr = fmt.Errorf("connection refused")
+	svc := service.New(repo)
+	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
+	h := handler.New(svc, logger)
+	mux := http.NewServeMux()
+	h.RegisterRoutes(mux)
+
+	body := map[string]any{
+		"id":        "cfg_1",
+		"host":      "localhost",
+		"port":      8080,
+		"app_name":  "test-app",
+		"log_level": "INFO",
+	}
+	b, _ := json.Marshal(body)
+
+	req := httptest.NewRequest(http.MethodPost, "/configs", bytes.NewReader(b))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Errorf("expected status 500 for db error, got %d", rec.Code)
+	}
+
+	var resp map[string]string
+	json.NewDecoder(rec.Body).Decode(&resp)
+	if resp["error"] != "internal server error" {
+		t.Errorf("expected generic error message, got %q", resp["error"])
 	}
 }
