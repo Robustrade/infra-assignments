@@ -53,15 +53,15 @@ jobs:
         with:
           terraform_version: "1.8.5"
 
-      - name: Terraform fmt
+      - name: Terraform Format
         run: terraform fmt -check -recursive
         working-directory: submission/sai-simha/infra/terraform
 
-      - name: Terraform init
+      - name: Terraform Initialization
         run: terraform init -backend=false -input=false
         working-directory: submission/sai-simha/infra/terraform
 
-      - name: Terraform validate
+      - name: Terraform Validation
         run: terraform validate
         working-directory: submission/sai-simha/infra/terraform
 
