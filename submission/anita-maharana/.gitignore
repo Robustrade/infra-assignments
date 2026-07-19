@@ -1,0 +1,16 @@
+# Terraform state can contain the generated DB password in plaintext —
+# never commit it. The .terraform.lock.hcl provider lock file IS committed
+# (it's what makes provider versions reproducible), only the working dir
+# and state are excluded.
+infra/terraform/.terraform/
+infra/terraform/terraform.tfstate
+infra/terraform/terraform.tfstate.backup
+infra/terraform/*.tfvars
+infra/terraform/tfplan
+
+# Local build artifacts
+/config-service
+/bin/
+
+# Editor/OS cruft
+.DS_Store

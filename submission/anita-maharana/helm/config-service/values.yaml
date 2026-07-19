@@ -1,0 +1,52 @@
+replicaCount: 2
+
+image:
+  repository: config-service
+  tag: local
+  pullPolicy: IfNotPresent
+
+appPort: 8080
+logLevel: INFO
+
+service:
+  type: ClusterIP
+  port: 8080
+
+# Names of the ConfigMap/Secret that carry DB connection info. These are
+# provisioned by Terraform alongside the Postgres deployment (not by this
+# chart), since the DB host/credentials are owned by whatever provisioned
+# the database, not by the app chart itself.
+db:
+  existingConfigMap: config-service-db-config
+  existingSecret: config-service-db-credentials
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 32Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+probes:
+  liveness:
+    path: /ping
+    initialDelaySeconds: 3
+    periodSeconds: 10
+    failureThreshold: 3
+  readiness:
+    path: /healthz/ready
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    failureThreshold: 3
+
+securityContext:
+  runAsNonRoot: true
+  # gcr.io/distroless/static-debian12:nonroot sets USER nonroot (uid 65532)
+  # by name, not a numeric UID in the image config, so kubelet cannot verify
+  # runAsNonRoot from image metadata alone — it must be pinned explicitly here.
+  runAsUser: 65532
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
