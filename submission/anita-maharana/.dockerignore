@@ -1,0 +1,6 @@
+helm/
+infra/
+scripts/
+k8s/
+*.md
+.git/
