@@ -1,0 +1,15 @@
+
+2026-07-27 19:42:26 [INFO ] Logging to C:\Users\abgup\Documents\KULU Assignment\local\submission\solution\scripts\req.log
+2026-07-27 19:42:26 [INFO ] Using package manager: winget
+2026-07-27 19:42:26 [STEP ] ----- Checking prerequisites (check-only) -----
+2026-07-27 19:42:26 [OK   ] Docker Desktop is installed (Docker version 29.6.2, build dfc4efb)
+2026-07-27 19:42:26 [OK   ] kubectl is installed (clientVersion:)
+2026-07-27 19:42:27 [OK   ] kind is installed (kind v0.32.0 go1.26.3 windows/amd64)
+2026-07-27 19:42:30 [OK   ] Terraform is installed (Terraform v1.15.8)
+2026-07-27 19:42:32 [OK   ] Go is installed (go version go1.26.5 windows/amd64)
+2026-07-27 19:42:39 [OK   ] curl is installed 
+2026-07-27 19:42:39 [STEP ] ----- Checking Docker daemon -----
+2026-07-27 19:42:39 [WARN ] Docker is installed but the daemon is not reachable.
+2026-07-27 19:42:39 [WARN ] Start Docker Desktop, wait for 'Engine running', then re-run this script.
+2026-07-27 19:42:39 [STEP ] ----- Summary -----
+2026-07-27 19:42:39 [OK   ] All required tools are present. You're ready: run ./scripts/deploy.ps1
