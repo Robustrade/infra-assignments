@@ -1,0 +1,11 @@
+.git
+.github
+.gitignore
+Makefile
+README.md
+DESIGN.md
+k8s/
+infra/
+db/
+scripts/
+**/*_test.go

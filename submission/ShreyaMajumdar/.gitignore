@@ -1,0 +1,11 @@
+# Terraform state and provider cache. State describes a throwaway local
+# cluster and must never be committed.
+infra/terraform/.terraform/
+infra/terraform/terraform.tfstate
+infra/terraform/terraform.tfstate.backup
+infra/terraform/*.tfvars
+infra/terraform/crash.log
+
+# Build output
+/out/
+config-service
