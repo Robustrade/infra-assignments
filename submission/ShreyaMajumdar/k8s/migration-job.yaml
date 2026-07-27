@@ -1,0 +1,63 @@
+---
+# Migrations run as a Job rather than an init container so that schema changes
+# happen exactly once per rollout, independently of how many application
+# replicas restart. The Job is applied before the Deployment; `make migrate`
+# deletes any previous Job first, because a completed Job's pod template is
+# immutable.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: config-service-migrate
+  namespace: config-service
+  labels:
+    app: config-service
+    component: migrate
+spec:
+  backoffLimit: 6
+  # Keep a finished Job around briefly so its logs can be read, then let the
+  # cluster clean it up.
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app: config-service
+        component: migrate
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          # Reuses the stock PostgreSQL image for psql, so there is no extra
+          # migration tool image to build or keep patched.
+          image: postgres:16-alpine
+          command: ["/bin/sh", "/migrations/migrate.sh"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: config-service-db
+                  key: DATABASE_URL
+          volumeMounts:
+            - name: migrations
+              mountPath: /migrations
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 999
+            capabilities:
+              drop:
+                - ALL
+      volumes:
+        # Populated by `make migrate` from db/, so the SQL has a single source
+        # of truth in the repository instead of being duplicated into YAML.
+        - name: migrations
+          configMap:
+            name: config-service-migrations
