@@ -1,0 +1,14 @@
+# Non-secret configuration lives here; credentials live in the
+# postgres-credentials Secret and are referenced separately in the
+# Deployment. This split means `kubectl get configmap -o yaml` is
+# always safe to paste into a ticket or Slack thread.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: config-service-config
+  namespace: config-service
+data:
+  APP_PORT: "8080"
+  DB_HOST: "postgres.config-service.svc.cluster.local"
+  DB_PORT: "5432"
+  DB_SSLMODE: "disable" # local-only; would be "require" against a managed DB in production

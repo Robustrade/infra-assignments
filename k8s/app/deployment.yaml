@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: config-service
+  namespace: config-service
+  labels:
+    app: config-service
+spec:
+  replicas: 2 # more than 1 so a rollout / single pod failure never causes a full outage
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0 # never drop below full capacity during a rollout
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: config-service
+  template:
+    metadata:
+      labels:
+        app: config-service
+    spec:
+      containers:
+        - name: config-service
+          # Built locally and loaded into the cluster (see scripts/deploy.sh
+          # using `kind load docker-image`). imagePullPolicy Never/IfNotPresent
+          # avoids the kubelet trying to pull from a registry that doesn't
+          # exist for this local image.
+          image: config-service:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: config-service-config
+            - secretRef:
+                name: postgres-credentials
+          env:
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: POSTGRES_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: POSTGRES_PASSWORD
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-credentials
+                  key: POSTGRES_DB
+          # Liveness: is the process itself alive? Does NOT check the DB.
+          # A DB outage should never cause Kubernetes to restart otherwise
+          # healthy app pods.
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          # Readiness: can this pod serve real traffic right now? DOES
+          # check the DB. A pod that fails this is pulled out of the
+          # Service's endpoints but left running (not restarted).
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
