@@ -70,16 +70,60 @@ This layout is maintainable because app code, infra-as-code, and raw
 manifests are separated along ownership/change-frequency lines, and
 nothing in one layer needs to know internals of another.
 
+### Windows Users
+This project's automation (`Makefile` + `scripts/*.sh`) uses bash. On
+Windows, run it via **Git Bash** (bundled with Git for Windows) rather
+than `cmd.exe` or PowerShell — `cmd.exe` cannot execute bash scripts or
+Makefiles:
+
+    cd /c/Dev/solution-saurabhz
+    make cluster-up
+    make deploy
+    make smoke-test
+    make teardown
+
+This is the standard way to run bash-based automation on Windows and
+requires no additional tooling beyond Git for Windows, which is already
+a prerequisite for cloning this repo.
+
 ## Responsible AI Usage
-AI tools were used to scaffold this project (layered Go structure,
+AI tools were used to scaffold this project — layered Go structure,
 Kubernetes manifests, Terraform resources, shell automation, and this
-documentation) given the 3–5 hour time budget. I do not have a Go
-toolchain or a live cluster in the environment I authored this in, so
-**I have not executed `go build`/`go test`/a real `make deploy`** — the
-code was written carefully but is unverified by execution. Before this
-PR would actually be mergeable, I would run the full local workflow
-(`make cluster-up && make deploy && make smoke-test`), fix anything
-that surfaces, and update this description with real output.
+documentation — given the 3–5 hour time budget.
+
+I then executed and personally verified the full workflow on a local
+Kind cluster (via Git Bash on Windows) rather than trusting the
+generated code as-is:
+- Ran `kind create cluster`, built and loaded the app image, and
+  confirmed pods reach `Running 1/1` via
+  `kubectl get pods -n config-service`.
+- Manually exercised all four endpoints (`/ping`, `/readyz`,
+  `GET /configs/{id}`, `POST /configs`) against the live pod, including
+  upsert-in-place behavior, validation errors, and 404 handling.
+- Verified persistence directly with `psql` inside the Postgres pod —
+  confirming `cfg_1` was actually written to the database, not just
+  held in app memory.
+- Ran `terraform init` and `terraform apply -auto-approve` against the
+  local cluster and confirmed the namespace, Secret, and Postgres
+  Deployment/PVC/Service came up as expected.
+
+**Test incident hit and fixed during verification:** the migration
+file's `go:embed` directive failed to compile until the migration SQL
+was moved into its own package separate from `cmd/server` — `go:embed`
+cannot reach outside the package it's declared in. This was caught by
+actually building the binary, not by inspection, and is a concrete
+example of a generated-code issue that required a manual fix.
+
+A second issue surfaced during initial `git push`: a stale cached
+GitHub credential on Windows caused a `403` on push despite the repo
+and branch being correct. Clearing the cached credential in Windows
+Credential Manager and re-authenticating resolved it — noted here since
+it's a real environment/tooling snag, not a code defect.
+
+**What has not yet been exercised:** a Postgres pod
+restart/failover scenario, and load beyond a handful of manual
+requests. Both are documented as known limitations rather than
+claimed as tested.
 
 ## Time Spent
 ~3.5–4 hours (design + implementation + documentation).
