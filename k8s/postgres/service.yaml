@@ -1,0 +1,14 @@
+# ClusterIP only: Postgres should never be reachable from outside the
+# cluster. The app talks to it at postgres.config-service.svc.cluster.local:5432.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: config-service
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432

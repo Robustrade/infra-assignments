@@ -1,0 +1,61 @@
+# NOTE: a StatefulSet is the "textbook correct" choice for a database
+# because it gives stable network identity and per-replica storage.
+# We use a single-replica Deployment + PVC instead here on purpose:
+# this is a local, single-instance Postgres for dev/test, we never
+# scale it beyond 1 replica, and a Deployment is simpler to reason
+# about for that case. If this needed replicas/HA, we'd switch to a
+# StatefulSet (or better, an operator like Zalando/CloudNativePG).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: config-service
+  labels:
+    app: postgres
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # avoid two Postgres instances writing to the same PVC during a rollout
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: postgres-credentials
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+              subPath: pgdata # avoid "lost+found" dir issues on fresh volumes
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "$(POSTGRES_USER)"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "$(POSTGRES_USER)"]
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: postgres-data
+          persistentVolumeClaim:
+            claimName: postgres-data
