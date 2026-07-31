@@ -1,0 +1,16 @@
+# Non-secret runtime configuration for the application. Everything here is safe
+# to read in `kubectl get configmap -o yaml` and safe to commit; anything that
+# would not be is a Secret instead, provisioned by Terraform. Changing a value
+# here needs a rollout restart, because environment variables are read once at
+# process start.
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: config-service
+  namespace: config-service
+  labels:
+    app: config-service
+data:
+  APP_PORT: "8080"
+  LOG_LEVEL: "INFO"

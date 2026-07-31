@@ -1,0 +1,22 @@
+# Stable in-cluster address for the application. ClusterIP is deliberate: the
+# service is reached from inside the cluster, and local access goes through
+# `kubectl port-forward`, which keeps the manifest identical between a laptop
+# and a real environment instead of depending on a NodePort that only makes
+# sense on Kind.
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: config-service
+  namespace: config-service
+  labels:
+    app: config-service
+spec:
+  type: ClusterIP
+  selector:
+    app: config-service
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
