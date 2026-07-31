@@ -1,0 +1,9 @@
+# Artefacts produced by running the workflow locally. Terraform state is ignored
+# because it holds the generated database password in plain text; the compiled
+# binary is ignored because the image build produces it.
+
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+config-service

@@ -1,0 +1,14 @@
+# Keeps the build context to the Go module. Infrastructure code, manifests and
+# scripts are applied to a cluster, never compiled into the image, and Terraform
+# working directories are large enough to noticeably slow the build if they are
+# shipped to the daemon.
+
+.git
+.gitignore
+.dockerignore
+Makefile
+README.md
+infra/
+k8s/
+scripts/
+config-service
