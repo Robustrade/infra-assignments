@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "application.fullname" . }}
+  labels:
+    {{- include "application.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "application.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "application.labels" . | nindent 8 }}
+    spec:
+      # Runs golang-migrate against the same DATABASE_URL the app uses,
+      # applying migrations/*.sql before the app container starts, so
+      # schema setup is part of every rollout instead of a manual step.
+      initContainers:
+        - name: migrate
+          image: {{ .Values.migrations.image }}
+          args:
+            - -path=/migrations
+            - -database=$(DATABASE_URL)
+            - up
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.databaseSecretName }}
+                  key: DATABASE_URL
+          volumeMounts:
+            - name: migrations
+              mountPath: /migrations
+              readOnly: true
+          # The upstream migrate/migrate image runs as root and has no
+          # non-root variant, so it needs an explicit exemption from the
+          # pod-level runAsNonRoot default below. It is short-lived and
+          # only runs DDL against the migrations ConfigMap it's handed.
+          securityContext:
+            runAsNonRoot: false
+      containers:
+        - name: {{ .Chart.Name }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: {{ include "application.fullname" . }}
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.databaseSecretName }}
+                  key: DATABASE_URL
+          # /ping only checks the process is serving requests: it never
+          # touches the database, so a slow/unavailable Postgres never
+          # causes Kubernetes to kill and restart a healthy container.
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.probes.liveness.path }}
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          # /readyz checks database connectivity. When the database is
+          # unreachable the pod is pulled out of the Service's endpoints
+          # without being restarted, since the process itself is fine.
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.probes.readiness.path }}
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+      securityContext:
+        runAsNonRoot: true
+      volumes:
+        - name: migrations
+          configMap:
+            name: {{ .Values.migrations.configMapName }}

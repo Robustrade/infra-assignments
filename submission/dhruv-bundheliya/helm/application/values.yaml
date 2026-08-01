@@ -1,0 +1,47 @@
+replicaCount: 1
+
+image:
+  repository: config-service
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8080
+
+# Injected via ConfigMap. DATABASE_URL is deliberately not here: it comes
+# from the Secret named in databaseSecretName, created outside this chart
+# by Terraform (see infra/terraform/deployment).
+config:
+  appPort: "8080"
+  appName: config-service
+  logLevel: INFO
+
+# Name of the existing Secret (key DATABASE_URL) mounted as an env var.
+# Terraform creates this Secret and passes the same name here via
+# helm_release.application's set block, so the two can't drift apart.
+databaseSecretName: config-service-db
+
+migrations:
+  image: migrate/migrate:v4.17.1
+  # Name of the existing ConfigMap holding migrations/*.sql, created by
+  # Terraform (kubernetes_config_map.migrations), mounted read-only into
+  # the migrate init container.
+  configMapName: config-service-migrations
+
+probes:
+  liveness:
+    path: /ping
+  readiness:
+    path: /readyz
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+nameOverride: ""
+fullnameOverride: ""

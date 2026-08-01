@@ -1,0 +1,5 @@
+config-service is deployed. Check it:
+
+  kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "application.fullname" . }}
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "application.fullname" . }} 8080:{{ .Values.service.port }}
+  curl http://localhost:8080/ping
