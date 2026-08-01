@@ -12,13 +12,11 @@ var ErrValidation = errors.New("validation error")
 // Config holds the fields for a configuration record.
 // ID is the caller-supplied identifier used for lookups and upserts.
 type Config struct {
-	ID        string `json:"id"`
-	Host      string `json:"host"`
-	Port      int    `json:"port"`
-	AppName   string `json:"app_name"`
-	LogLevel  string `json:"log_level"`
-	CreatedAt string `json:"created_at,omitempty"`
-	UpdatedAt string `json:"updated_at,omitempty"`
+	ID       string `json:"id"`
+	Host     string `json:"host"`
+	Port     int    `json:"port"`
+	AppName  string `json:"app_name"`
+	LogLevel string `json:"log_level"`
 }
 
 var validLogLevels = map[string]bool{
@@ -28,9 +26,8 @@ var validLogLevels = map[string]bool{
 	"ERROR": true,
 }
 
-// Validate checks that a Config satisfies the constraints required before
-// it is persisted. It normalizes LogLevel to uppercase and defaults it to
-// INFO when empty, matching the database column default.
+// Validate checks the fields before saving. If LogLevel is empty it
+// defaults to INFO.
 func (c *Config) Validate() error {
 	if c.ID == "" {
 		return fmt.Errorf("id is required")

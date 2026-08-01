@@ -24,14 +24,9 @@ func NewPostgres(dsn string) (*Postgres, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open postgres connection: %w", err)
 	}
-
-	db.SetMaxOpenConns(10)
-	db.SetMaxIdleConns(5)
-
 	return &Postgres{db: db}, nil
 }
 
-// Close releases the underlying connection pool.
 func (p *Postgres) Close() error {
 	return p.db.Close()
 }
@@ -43,29 +38,20 @@ func (p *Postgres) Ping(ctx context.Context) error {
 
 // Get retrieves a Config by its ID. Returns ErrNotFound when absent.
 func (p *Postgres) Get(ctx context.Context, id string) (*domain.Config, error) {
-	const q = `
-		SELECT id, host, port, app_name, log_level, created_at, updated_at
-		FROM configs
-		WHERE id = $1`
+	const q = `SELECT id, host, port, app_name, log_level FROM configs WHERE id = $1`
 
 	var cfg domain.Config
-	err := p.db.QueryRowContext(ctx, q, id).Scan(
-		&cfg.ID, &cfg.Host, &cfg.Port, &cfg.AppName, &cfg.LogLevel,
-		&cfg.CreatedAt, &cfg.UpdatedAt,
-	)
+	err := p.db.QueryRowContext(ctx, q, id).Scan(&cfg.ID, &cfg.Host, &cfg.Port, &cfg.AppName, &cfg.LogLevel)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
 	if err != nil {
 		return nil, fmt.Errorf("query config %q: %w", id, err)
 	}
-
 	return &cfg, nil
 }
 
-// Upsert creates a Config record or updates it in place when the ID
-// already exists. updated_at is refreshed on every write; created_at is
-// only set on insert.
+// Upsert creates the config, or overwrites it if the id already exists.
 func (p *Postgres) Upsert(ctx context.Context, cfg *domain.Config) error {
 	const q = `
 		INSERT INTO configs (id, host, port, app_name, log_level)
@@ -75,11 +61,9 @@ func (p *Postgres) Upsert(ctx context.Context, cfg *domain.Config) error {
 		    port = EXCLUDED.port,
 		    app_name = EXCLUDED.app_name,
 		    log_level = EXCLUDED.log_level,
-		    updated_at = now()
-		RETURNING created_at, updated_at`
+		    updated_at = now()`
 
-	err := p.db.QueryRowContext(ctx, q, cfg.ID, cfg.Host, cfg.Port, cfg.AppName, cfg.LogLevel).
-		Scan(&cfg.CreatedAt, &cfg.UpdatedAt)
+	_, err := p.db.ExecContext(ctx, q, cfg.ID, cfg.Host, cfg.Port, cfg.AppName, cfg.LogLevel)
 	if err != nil {
 		return fmt.Errorf("upsert config %q: %w", cfg.ID, err)
 	}
