@@ -1,0 +1,100 @@
+---
+# Secret: database credentials
+# In a real environment this would come from Vault / External Secrets.
+# For local development we seal them here as base64-encoded literals.
+#   echo -n "configuser" | base64  -> Y29uZmlndXNlcg==
+#   echo -n "configpass" | base64  -> Y29uZmlncGFzcw==
+#   echo -n "configdb"   | base64  -> Y29uZmlnZGI=
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgres-secret
+  namespace: config-service
+type: Opaque
+data:
+  POSTGRES_USER:     Y29uZmlndXNlcg==
+  POSTGRES_PASSWORD: Y29uZmlncGFzcw==
+  POSTGRES_DB:       Y29uZmlnZGI=
+
+---
+# ConfigMap: non-sensitive Postgres settings
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-config
+  namespace: config-service
+data:
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+
+---
+# Service: stable DNS name for the DB inside the cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: config-service
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+
+---
+# StatefulSet: single-replica Postgres with a persistent volume
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: config-service
+spec:
+  selector:
+    matchLabels:
+      app: postgres
+  serviceName: postgres
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: postgres-secret
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "configuser", "-d", "configdb"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "configuser", "-d", "configdb"]
+            initialDelaySeconds: 15
+            periodSeconds: 10
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

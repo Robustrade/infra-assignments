@@ -1,0 +1,131 @@
+---
+# ConfigMap: non-sensitive app configuration
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: config-service
+data:
+  PORT: "8080"
+
+---
+# Secret: full DATABASE_URL (assembled from postgres-secret values)
+# Value: postgres://configuser:configpass@postgres:5432/configdb?sslmode=disable
+# base64: cG9zdGdyZXM6Ly9jb25maWd1c2VyOmNvbmZpZ3Bhc3NAcG9zdGdyZXM6NTQzMi9jb25maWdkYj9zc2xtb2RlPWRpc2FibGU=
+apiVersion: v1
+kind: Secret
+metadata:
+  name: app-secret
+  namespace: config-service
+type: Opaque
+data:
+  DATABASE_URL: cG9zdGdyZXM6Ly9jb25maWd1c2VyOmNvbmZpZ3Bhc3NAcG9zdGdyZXM6NTQzMi9jb25maWdkYj9zc2xtb2RlPWRpc2FibGU=
+
+---
+# Deployment: config-service application
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: config-service
+  namespace: config-service
+  labels:
+    app: config-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: config-service
+  # RollingUpdate ensures zero-downtime deploys.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: config-service
+      annotations:
+        # Tells Prometheus to scrape this pod automatically.
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      # Ensure the DB pod is scheduled before the app pod starts.
+      # (initContainers handle runtime readiness; this covers scheduling order.)
+      initContainers:
+        - name: wait-for-postgres
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              until nc -z postgres 5432; do
+                echo "waiting for postgres..."; sleep 2;
+              done
+      containers:
+        - name: config-service
+          image: config-service:local   # replaced by scripts/deploy.sh
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: app-secret
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+          # Liveness: simple /ping — does not check DB.
+          # If this fails, kubelet restarts the container.
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          # Readiness: /ready checks DB connectivity.
+          # Traffic is withheld until DB is reachable.
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 6
+
+---
+# Service: exposes the app within the cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: config-service
+  namespace: config-service
+spec:
+  selector:
+    app: config-service
+  ports:
+    - port: 80
+      targetPort: 8080
+  type: ClusterIP
+
+---
+# NodePort: exposes for local curl/testing without an Ingress controller.
+# Access via: http://$(minikube ip):30080
+apiVersion: v1
+kind: Service
+metadata:
+  name: config-service-nodeport
+  namespace: config-service
+spec:
+  selector:
+    app: config-service
+  ports:
+    - port: 80
+      targetPort: 8080
+      nodePort: 30080
+  type: NodePort
