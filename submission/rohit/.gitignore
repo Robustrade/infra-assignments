@@ -1,0 +1,18 @@
+# Go
+bin/
+*.exe
+
+# Terraform
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
+terraform/*.tfvars        # keep secrets out of git
+
+# Docker
+*.tar
+
+# IDE
+.idea/
+.vscode/
+*.swp
