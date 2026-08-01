@@ -1,0 +1,18 @@
+kubeconfig_path = "~/.kube/config"
+kube_context    = "k3d-config-service"
+namespace       = "config-service"
+migrations_dir  = "../../../migrations"
+
+postgres_release_name     = "postgres"
+postgres_chart_repository = "oci://registry-1.docker.io/bitnamicharts"
+postgres_chart_name       = "postgresql"
+postgres_chart_version    = "18.8.4"
+postgres_values_file      = "../../../helm/postgres/local-values.yaml"
+postgres_username         = "configservice"
+postgres_database         = "configservice"
+
+app_release_name          = "config-service"
+app_chart_path            = "../../../helm/application"
+app_values_file           = "../../../helm/application/local-values.yaml"
+app_db_secret_name        = "config-service-db"
+migrations_configmap_name = "config-service-migrations"

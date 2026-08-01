@@ -1,0 +1,9 @@
+replicaCount: 1
+
+image:
+  repository: config-service
+  tag: latest
+  pullPolicy: IfNotPresent
+
+config:
+  logLevel: DEBUG
