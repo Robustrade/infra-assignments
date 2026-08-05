@@ -5,13 +5,13 @@ on:
     branches:
       - solution/pavithranchandrasekaran
 
-  pull_request:
-    branches:
-      - solution/pavithranchandrasekaran
-
 env:
   IMAGE_NAME: pavichan55/config-service
   IMAGE_TAG: v1
+
+defaults:
+  run:
+    working-directory: submission/pavithran-chandrasekaran
 
 jobs:
   build-test-scan:
@@ -24,7 +24,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.24'
+          go-version: "1.24"
 
       - name: Download Go Dependencies
         run: go mod download
@@ -45,8 +45,7 @@ jobs:
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Build Docker Image
-        run: |
-          docker build -t $IMAGE_NAME:$IMAGE_TAG .
+        run: docker build -t $IMAGE_NAME:$IMAGE_TAG .
 
       - name: Scan Docker Image using Trivy
         uses: aquasecurity/trivy-action@master
@@ -57,12 +56,10 @@ jobs:
           severity: HIGH,CRITICAL
 
       - name: Push Docker Image
-        run: |
-          docker push $IMAGE_NAME:$IMAGE_TAG
+        run: docker push $IMAGE_NAME:$IMAGE_TAG
 
       - name: Setup Helm
         uses: azure/setup-helm@v4
 
       - name: Helm Lint
-        run: |
-          helm lint ./k8s/config-app
+        run: helm lint ./k8s/config-app
