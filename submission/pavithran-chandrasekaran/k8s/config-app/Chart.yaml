@@ -1,0 +1,7 @@
+apiVersion: v2
+name: config-app
+description: Helm chart for Config Application with PostgreSQL
+type: application
+
+version: 0.1.0
+appVersion: "1.0.0"

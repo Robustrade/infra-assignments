@@ -1,0 +1,63 @@
+# Namespace
+namespace: config-app
+
+# Go Application
+app:
+  replicaCount: 2
+
+  image:
+    repository: pavichan55/config-service
+    tag: v1
+    pullPolicy: Always
+
+  service:
+    type: ClusterIP
+    port: 8080
+
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+
+# PostgreSQL
+postgres:
+  image:
+    repository: postgres
+    tag: "16"
+
+  database: configdb
+  username: postgres
+  password: postgres123
+
+  service:
+    type: ClusterIP
+    port: 5432
+
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "256Mi"
+    limits:
+      cpu: "1000m"
+      memory: "1Gi"
+
+# Persistent Storage
+storage:
+  storageClass: standard
+  size: 1Gi
+  accessMode: ReadWriteOnce
+
+# Health Probes
+health:
+  liveness:
+    path: /health/live
+    initialDelaySeconds: 15
+    periodSeconds: 10
+
+  readiness:
+    path: /health/ready
+    initialDelaySeconds: 5
+    periodSeconds: 5
