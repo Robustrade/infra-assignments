@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+  namespace: {{ .Values.namespace }}
+spec:
+  accessModes:
+    - {{ .Values.storage.accessMode | quote }}
+
+  storageClassName: {{ .Values.storage.storageClass | quote }}
+
+  resources:
+    requests:
+      storage: {{ .Values.storage.size | quote }}

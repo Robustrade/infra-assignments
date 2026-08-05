@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: config-app-service
+  namespace: {{ .Values.namespace }}
+spec:
+  type: {{ .Values.app.service.type }}
+
+  selector:
+    app: config-app
+
+  ports:
+    - port: {{ .Values.app.service.port }}
+      targetPort: {{ .Values.app.service.port }}
