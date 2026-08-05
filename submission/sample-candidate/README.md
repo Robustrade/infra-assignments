@@ -1,105 +1,201 @@
-# Config Service — Sample Candidate Submission
+# Config Service
 
-A minimal Kubernetes config management service written in Go.
+A cloud-native Configuration Service built using Go, PostgreSQL, Docker, Kubernetes, Helm, and GitHub Actions.
 
-## Architecture
+## Tech Stack
+
+- Go (Golang)
+- PostgreSQL
+- Docker
+- Kubernetes (Minikube)
+- Helm
+- GitHub Actions (CI)
+
+---
+
+## Project Structure
 
 ```
-cmd/main.go                 — entrypoint, wires dependencies
-internal/handler/           — HTTP layer (thin, delegates to service)
-internal/service/           — business logic
-internal/repository/        — storage interface + in-memory implementation
-internal/domain/            — shared data types
-infra/terraform/            — IaC (namespace / cluster bootstrap)
-k8s/                        — Kubernetes manifests
+.
+├── cmd/
+├── internal/
+├── k8s/
+│   └── config-app/
+│       ├── Chart.yaml
+│       ├── values.yaml
+│       └── templates/
+├── Dockerfile
+├── go.mod
+└── README.md
 ```
 
-## API
+---
 
-| Method | Path           | Description                  |
-|--------|----------------|------------------------------|
-| GET    | /ping          | Liveness check, returns pong |
-| GET    | /configs/:id   | Retrieve config by ID        |
-| POST   | /configs       | Create or update a config    |
+## Features
 
-### POST /configs — example body
+- REST APIs to manage configuration
+- PostgreSQL backend
+- Dockerized application
+- Kubernetes deployment using Helm
+- Liveness and Readiness probes
+- Health endpoints
+- GitHub Actions CI pipeline
+- Helm chart for deployment
+- Monitoring-ready with Prometheus and Grafana
+
+---
+
+## Prerequisites
+
+Install the following:
+
+- Docker Desktop
+- Minikube
+- kubectl
+- Helm
+- Go 1.24+
+
+---
+
+# Running the Project
+
+## 1. Start Minikube
+
+```bash
+minikube start
+```
+
+Verify:
+
+```bash
+kubectl get nodes
+```
+
+---
+
+## 2. Deploy PostgreSQL
+
+```bash
+helm upgrade --install postgres ./k8s/postgres -n config-app --create-namespace
+```
+
+Wait until PostgreSQL is running:
+
+```bash
+kubectl get pods -n config-app
+```
+
+---
+
+## 3. Deploy Config Service
+
+```bash
+helm upgrade --install config-app ./k8s/config-app -n config-app
+```
+
+Verify:
+
+```bash
+kubectl get all -n config-app
+```
+
+---
+
+## 4. Port Forward
+
+```bash
+kubectl port-forward svc/config-app-service 8080:8080 -n config-app
+```
+
+---
+
+## API Endpoints
+
+### Health Check
+
+```
+GET /health/live
+```
+
+```
+GET /health/ready
+```
+
+### Ping
+
+```
+GET /ping
+```
+
+Response
+
+```
+pong
+```
+
+### Create Configuration
+
+```
+POST /configs
+```
+
+Example
 
 ```json
 {
-  "id": "cfg_1",
-  "host": "localhost",
-  "port": 8080,
-  "app_name": "config-service",
-  "log_level": "INFO"
+  "id": "app1",
+  "name": "Config Service",
+  "value": "v1"
 }
 ```
 
-## Local setup
+### Get Configuration
 
-### Prerequisites
-
-- Go 1.22+
-- Docker
-- kind or minikube
-- kubectl
-- Terraform >= 1.8
-
-### Run tests
-
-```bash
-go test ./... -race
+```
+GET /configs/{id}
 ```
 
-### Build image
+---
 
-```bash
-docker build -t config-service:latest .
+## Health Verification
+
+```
+curl http://localhost:8080/health/live
 ```
 
-### Deploy to kind
+```
+curl http://localhost:8080/health/ready
+```
 
-```bash
-# 1. Create cluster
-kind create cluster --name config-service
-
-# 2. Load image
-kind load docker-image config-service:latest --name config-service
-
-# 3. Apply manifests
-kubectl apply -f k8s/
-
-# 4. Verify
-kubectl -n config-service rollout status deploy/config-service
-kubectl -n config-service port-forward svc/config-service 8080:8080 &
+```
 curl http://localhost:8080/ping
 ```
 
-### Terraform
+---
 
-Terraform manages namespace/bootstrap metadata. To run:
+## CI Pipeline
 
-```bash
-cd infra/terraform
-terraform init
-terraform apply
-```
+GitHub Actions performs:
 
-## Configuration
+- Go Build
+- Unit Tests
+- Docker Image Build
+- Trivy Security Scan
+- Docker Push
+- Helm Lint
 
-| Variable     | Source    | Description                 |
-|--------------|-----------|-----------------------------|
-| APP_PORT     | ConfigMap | HTTP listen port (default 8080) |
-| LOG_LEVEL    | ConfigMap | Application log level       |
-| DATABASE_URL | Secret    | PostgreSQL connection string |
+---
 
-`DATABASE_URL` is optional (`optional: true`). When absent the service uses the
-in-memory repository.
+## Future Improvements
 
-## Known limitations
+- Infrastructure provisioning using Terraform
+- Automatic deployment using Terraform + Helm
+- ArgoCD GitOps deployment
+- Horizontal Pod Autoscaler
+- Production-grade monitoring and alerting
 
-- In-memory storage is not persistent; a full submission would wire in a
-  postgres repository behind the same `Repository` interface.
-- Terraform manages only bootstrap metadata; a full submission would provision
-  the PostgreSQL StatefulSet or RDS-equivalent via Helm/TF.
-- No migrations automation — a full submission would run `golang-migrate` or
-  equivalent as an init container.
+---
+
+## Author
+
+**Pavithran Chandrasekaran**
