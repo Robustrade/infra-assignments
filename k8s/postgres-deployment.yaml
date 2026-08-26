@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: config-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:14
+        envFrom:
+        - secretRef:
+            name: db-secret
+        ports:
+        - containerPort: 5432
+        volumeMounts:
+        - name: init-sql
+          mountPath: /docker-entrypoint-initdb.d
+      volumes:
+      - name: init-sql
+        configMap:
+          name: init-sql
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: init-sql
+  namespace: config-service
+data:
+  init.sql: |
+    CREATE TABLE IF NOT EXISTS configs (
+      id TEXT PRIMARY KEY,
+      host TEXT NOT NULL,
+      port INT NOT NULL,
+      app_name TEXT NOT NULL,
+      log_level TEXT NOT NULL
+    );
