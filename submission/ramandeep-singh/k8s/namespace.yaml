@@ -1,0 +1,8 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: config-service
+  labels:
+    app.kubernetes.io/name: config-service
+    app.kubernetes.io/managed-by: manual

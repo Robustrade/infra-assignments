@@ -1,11 +1,11 @@
-﻿# Kubernetes Config Service — Understanding & Approach
+# Kubernetes Config Service — Understanding & Approach
 
 **Author:** Ramandeep Singh  
 **Branch:** `solution/ramandeep-singh`  
-**Status:** 🟡 Draft — Approach only (implementation to follow)
+**Status:** 🟢 Completed — Full implementation delivered in [`submission/ramandeep-singh/`](./submission/ramandeep-singh/)
 
-> This document is raised as a **dummy PR** to communicate my understanding of the problem,
-> proposed architecture, and implementation plan before writing substantial code.
+> This document communicates the understanding of the problem, proposed architecture,
+> and implementation plan alongside the production-grade implementation in `submission/ramandeep-singh/`.
 > It serves as the documentation-first artifact requested in the assignment.
 
 ---

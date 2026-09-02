@@ -1,0 +1,14 @@
+apiVersion: v2
+name: config-service
+description: |
+  Helm chart for the Kubernetes Config Service — a Go HTTP API backed
+  by PostgreSQL, deployed as a local Kind cluster application.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - config
+  - api
+  - postgresql
+maintainers:
+  - name: Ramandeep Singh

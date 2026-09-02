@@ -1,0 +1,14 @@
+---
+# kind-config.yaml — Kind cluster configuration.
+# Configures extraPortMappings so NodePort services are reachable from the host.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: config-service
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # Maps host port 30080 → NodePort 30080 in the cluster.
+      # This allows direct access without port-forward.
+      - containerPort: 30080
+        hostPort: 30080
+        protocol: TCP

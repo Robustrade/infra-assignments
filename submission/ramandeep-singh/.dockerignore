@@ -1,0 +1,10 @@
+.git
+.github
+**/*_test.go
+infra/
+helm/
+scripts/
+kind-config.yaml
+Makefile
+README.md
+APPROACH.md
