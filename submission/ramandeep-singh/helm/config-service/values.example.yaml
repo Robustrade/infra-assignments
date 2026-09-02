@@ -1,0 +1,66 @@
+# values.example.yaml — safe-to-commit reference.
+# Replace placeholder values with real ones in values.override.yaml (gitignored).
+
+namespace: config-service
+createNamespace: false
+replicaCount: 2
+
+image:
+  repository: config-service
+  tag: latest
+  pullPolicy: IfNotPresent
+
+app:
+  port: 8080
+  logLevel: INFO
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+probes:
+  liveness:
+    path: /ping
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    failureThreshold: 3
+  readiness:
+    path: /ready
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    failureThreshold: 3
+  startup:
+    path: /ready
+    failureThreshold: 20
+    periodSeconds: 5
+
+db:
+  user: "<DB_USER>"
+  password: "<DB_PASSWORD>"   # never commit real values here
+
+postgres:
+  image: postgres:16-alpine
+  database: configdb
+  storage: 1Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+service:
+  type: NodePort
+  port: 8080
+  nodePort: 30080
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 65532

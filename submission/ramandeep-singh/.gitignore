@@ -1,0 +1,16 @@
+# Go build artifacts
+/app/config-service
+
+# Helm override (contains real credentials)
+values.override.yaml
+helm/config-service/values.override.yaml
+
+# Terraform state and cache
+**/.terraform/
+**/.terraform.lock.hcl
+**/*.tfstate
+**/*.tfstate.*
+
+# OS
+.DS_Store
+Thumbs.db

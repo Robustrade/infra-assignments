@@ -1,0 +1,91 @@
+# values.yaml — local development defaults.
+# Sensitive values (db.password) should be overridden via:
+#   --set db.password=<secret>
+# or a gitignored values.override.yaml file.
+#
+# See values.example.yaml for a reference without real credentials.
+
+# --------------------------------------------------------------------------
+# Namespace
+# --------------------------------------------------------------------------
+namespace: config-service
+createNamespace: false
+
+# --------------------------------------------------------------------------
+# Application
+# --------------------------------------------------------------------------
+replicaCount: 2
+
+image:
+  repository: config-service
+  tag: latest
+  pullPolicy: IfNotPresent
+
+app:
+  port: 8080
+  logLevel: INFO
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+# Probe configuration
+probes:
+  liveness:
+    path: /ping
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    failureThreshold: 3
+  readiness:
+    path: /ready
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    failureThreshold: 3
+  startup:
+    path: /ready
+    failureThreshold: 20
+    periodSeconds: 5
+
+# --------------------------------------------------------------------------
+# Database credentials (mounted as Kubernetes Secret)
+# --------------------------------------------------------------------------
+db:
+  user: configuser
+  # Override via --set db.password=<secret> or values.override.yaml
+  password: "changeme"
+
+# --------------------------------------------------------------------------
+# PostgreSQL StatefulSet
+# --------------------------------------------------------------------------
+postgres:
+  image: postgres:16-alpine
+  database: configdb
+  storage: 1Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+# --------------------------------------------------------------------------
+# Service exposure
+# --------------------------------------------------------------------------
+service:
+  type: NodePort
+  port: 8080
+  nodePort: 30080  # fixed port for predictable port-forward / access
+
+# --------------------------------------------------------------------------
+# Security context (non-root, read-only FS)
+# --------------------------------------------------------------------------
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 65532
